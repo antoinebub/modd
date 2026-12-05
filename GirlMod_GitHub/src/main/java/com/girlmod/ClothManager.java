@@ -119,8 +119,12 @@ public final class ClothManager {
     }
 
     // ------------------------------------------------------------------ entités
-    static void run(MinecraftServer server, String cmd) {
-        server.getCommandManager().executeWithPrefix(server.getCommandSource().withSilent(), cmd);
+   static void run(MinecraftServer server, String cmd) {
+    var source = server.getCommandSource().withSilent();
+    var manager = server.getCommandManager();
+    var parseResults = manager.getDispatcher().parse(cmd, source);
+    manager.execute(parseResults, cmd);
+}
     }
 
     private static void spawn(MinecraftServer server, ServerWorld w, ServerPlayerEntity p, Strip s) {
