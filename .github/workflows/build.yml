@@ -66,7 +66,7 @@ jobs:
               ID="${P%%|*}"; VER="${P##*|}"
               sed -i -E "s#id '[^']*loom[^']*' version '[^']*'#id '$ID' version '$VER'#" build.gradle
               echo "=== Essai : Gradle $G + $ID $VER ==="
-              ./gradlew build --no-daemon 2>&1 | tee build-log.txt
+              gradle build --no-daemon 2>&1 | tee build-log.txt
               if [ ${PIPESTATUS[0]} -eq 0 ]; then echo "SUCCÈS avec Gradle $G + $ID $VER"; OK=1; break 2; fi
               # erreur dans le code Java : inutile d'essayer d'autres versions
               if grep -q "error:" build-log.txt && grep -q "compileJava" build-log.txt; then break 2; fi
