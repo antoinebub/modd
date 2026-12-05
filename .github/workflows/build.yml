@@ -61,7 +61,7 @@ jobs:
           set +e
           OK=0
           for G in 9.2.1 8.14.3; do
-            gradle wrapper --gradle-version $G --no-daemon >/dev/null 2>&1
+           gradle wrapper --gradle-version $G --no-daemon >/dev/null 2>&1
             for P in "net.fabricmc.fabric-loom-remap|1.14-SNAPSHOT" "fabric-loom|1.14-SNAPSHOT" "fabric-loom|1.13-SNAPSHOT" "fabric-loom|1.12-SNAPSHOT"; do
               ID="${P%%|*}"; VER="${P##*|}"
               sed -i -E "s#id '[^']*loom[^']*' version '[^']*'#id '$ID' version '$VER'#" build.gradle
