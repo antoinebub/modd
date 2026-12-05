@@ -130,7 +130,7 @@ public final class ClothManager {
         e.addCommandTag(TAG);
         LIVE.add(e.getUuid());
         w.spawnEntity(e);
-        e.startRiding(p, true);                  // le panneau suit le joueur côté client, sans retard
+        e.startRiding(p, true, false);                  // le panneau suit le joueur côté client, sans retard
         s.e = e;
         run(server, "data merge entity " + e.getUuid() + " {item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"girlmod:" + s.tex
                 + "\"}},item_display:\"none\",billboard:\"fixed\",view_range:0.6f,shadow_radius:0f,interpolation_duration:2}");
