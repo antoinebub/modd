@@ -1,0 +1,100 @@
+name: Compiler Girl Mod
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Générer les textures, modèles et recettes (Python)
+        run: |
+          pip install numpy pillow
+          python generate.py
+
+      - name: Chercher les bonnes versions (Fabric, Yarn, Fabric API) pour 1.21.11
+        run: |
+          set -e
+          MC=1.21.11
+          YARN=$(curl -fsSL "https://meta.fabricmc.net/v2/versions/yarn/$MC" | jq -r '.[0].version')
+          LOADER=$(curl -fsSL "https://meta.fabricmc.net/v2/versions/loader" | jq -r '[.[] | select(.stable==true)][0].version')
+          API=$(curl -fsSL -G "https://api.modrinth.com/v2/project/fabric-api/version" \
+                --data-urlencode "game_versions=[\"$MC\"]" --data-urlencode 'loaders=["fabric"]')
+          FAPI=$(echo "$API" | jq -r '.[0].version_number')
+          FAPI_URL=$(echo "$API" | jq -r '[.[0].files[] | select(.primary==true)][0].url')
+          echo "Yarn=$YARN Loader=$LOADER FabricAPI=$FAPI"
+          for V in "$YARN" "$LOADER" "$FAPI" "$FAPI_URL"; do
+            if [ -z "$V" ] || [ "$V" = "null" ]; then echo "Version introuvable pour $MC (Yarn, Loader ou Fabric API)."; exit 1; fi
+          done
+          cat > gradle.properties <<PROPS
+          org.gradle.jvmargs=-Xmx3G
+          minecraft_version=$MC
+          yarn_mappings=$YARN
+          loader_version=$LOADER
+          fabric_version=$FAPI
+          mod_version=1.0.0
+          maven_group=com.girlmod
+          archives_base_name=girlmod
+          PROPS
+          sed -i 's/^ *//' gradle.properties
+          mkdir -p dist
+          curl -fsSL -o "dist/fabric-api-$FAPI.jar" "$FAPI_URL"
+
+      - name: Compiler (essaie plusieurs versions de Loom et de Gradle)
+        run: |
+          set +e
+          OK=0
+          for G in 9.2.1 8.14.3; do
+            gradle wrapper --gradle-version $G --no-daemon >/dev/null 2>&1
+            for P in "net.fabricmc.fabric-loom-remap|1.14-SNAPSHOT" "fabric-loom|1.14-SNAPSHOT" "fabric-loom|1.13-SNAPSHOT" "fabric-loom|1.12-SNAPSHOT"; do
+              ID="${P%%|*}"; VER="${P##*|}"
+              sed -i -E "s#id '[^']*loom[^']*' version '[^']*'#id '$ID' version '$VER'#" build.gradle
+              echo "=== Essai : Gradle $G + $ID $VER ==="
+              ./gradlew build --no-daemon 2>&1 | tee build-log.txt
+              if [ ${PIPESTATUS[0]} -eq 0 ]; then echo "SUCCÈS avec Gradle $G + $ID $VER"; OK=1; break 2; fi
+              # erreur dans le code Java : inutile d'essayer d'autres versions
+              if grep -q "error:" build-log.txt && grep -q "compileJava" build-log.txt; then break 2; fi
+            done
+          done
+          if [ $OK -ne 1 ]; then
+            {
+              echo "## La compilation a échoué"
+              echo "Copie les lignes ci-dessous et envoie-les moi :"
+              echo '```'
+              grep -n -E "error:|What went wrong|Could not|not found" -A3 build-log.txt | head -80
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Rassembler le jar du mod
+        run: |
+          cp build/libs/girlmod-*.jar dist/
+          rm -f dist/*-sources.jar dist/*-dev.jar
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GirlMod-a-glisser-dans-mods
+          path: dist/*.jar
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journal-de-compilation
+          path: build-log.txt
+          if-no-files-found: ignore
