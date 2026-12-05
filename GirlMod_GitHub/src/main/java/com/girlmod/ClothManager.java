@@ -125,7 +125,7 @@ public final class ClothManager {
     var parseResults = manager.getDispatcher().parse(cmd, source);
     manager.execute(parseResults, cmd);
 }
-    }
+    
 
     private static void spawn(MinecraftServer server, ServerWorld w, ServerPlayerEntity p, Strip s) {
         Entity e = EntityType.ITEM_DISPLAY.create(w, SpawnReason.COMMAND);
