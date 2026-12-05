@@ -60,7 +60,7 @@ public final class NpcRigManager {
             e.addCommandTag(ClothManager.TAG);
             ClothManager.LIVE.add(e.getUuid());
             w.spawnEntity(e);
-            e.startRiding(v, true);
+            e.startRiding(v, true, false);
             r.e[i] = e;
             ClothManager.run(server, "data merge entity " + e.getUuid() + " {item:{id:\"minecraft:paper\",count:1,components:{\"minecraft:item_model\":\"girlmod:npc/"
                     + r.skin + "_" + PARTS[i] + "\"}},item_display:\"none\",billboard:\"fixed\",view_range:0.7f,shadow_radius:0f,interpolation_duration:2}");
